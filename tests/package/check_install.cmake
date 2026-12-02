@@ -9,17 +9,23 @@
 # Run as `cmake -P` with SOURCE_DIR, WORK_DIR and GENERATOR set; PLATFORM,
 # TOOLSET and CXX_COMPILER are passed on when the parent build has them.
 #
-# Packaged with instrumentation off: that build depends on nothing beyond
-# Threads, so the test needs no network and no slick-queue or slick-shm install,
-# and the include path it checks is the same one an enabled package exports.
+# ENABLED=OFF depends on nothing beyond Threads, and checks the include path.
+# ENABLED=ON compiles the real collector from the installed headers, which OFF
+# reduces to a stub and let a broken MSVC x86 header pass. DEP_ARGS points it
+# at the parent build's slick-queue and slick-shm.
 
-foreach(var SOURCE_DIR WORK_DIR GENERATOR)
+foreach(var SOURCE_DIR WORK_DIR GENERATOR ENABLED)
     if(NOT DEFINED ${var})
         message(FATAL_ERROR "check_install.cmake: ${var} is not set")
     endif()
 endforeach()
 
-set(include_dir perfinclude)
+# The dependencies install beside an enabled package, so it keeps the default.
+if(ENABLED)
+    set(include_dir include)
+else()
+    set(include_dir perfinclude)
+endif()
 set(build_dir    "${WORK_DIR}/build")
 set(prefix       "${WORK_DIR}/prefix")
 set(consumer_dir "${WORK_DIR}/consumer")
@@ -45,7 +51,7 @@ endfunction()
 
 run("configure the package"
     "${CMAKE_COMMAND}" -S "${SOURCE_DIR}" -B "${build_dir}" ${generator_args}
-    -DSLICK_PERFMON_ENABLED=OFF
+    -DSLICK_PERFMON_ENABLED=${ENABLED} ${DEP_ARGS}
     -DBUILD_SLICK_PERFMON_TESTS=OFF
     -DBUILD_SLICK_PERFMON_EXAMPLES=OFF
     -DBUILD_SLICK_PERFMON_COLLECTOR=OFF
@@ -60,12 +66,12 @@ run("install the package"
 if(NOT EXISTS "${prefix}/${include_dir}/slick/perfmon.hpp")
     message(FATAL_ERROR "headers were not installed to ${include_dir}")
 endif()
-if(EXISTS "${prefix}/include")
+if(NOT ENABLED AND EXISTS "${prefix}/include")
     message(FATAL_ERROR "something was installed to the default include directory")
 endif()
 
 run("configure the consumer"
     "${CMAKE_COMMAND}" -S "${CMAKE_CURRENT_LIST_DIR}/consumer" -B "${consumer_dir}"
-    ${generator_args} "-DCMAKE_PREFIX_PATH=${prefix}")
+    ${generator_args} "-DCMAKE_PREFIX_PATH=${prefix}" ${DEP_ARGS})
 run("build the consumer"
     "${CMAKE_COMMAND}" --build "${consumer_dir}" --config Release)

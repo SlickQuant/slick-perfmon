@@ -37,6 +37,30 @@ jobs:
       working-directory: build
       run: ctest -C ${{ matrix.build_type }} --output-on-failure
 
+  # 32-bit MSVC: no 64-bit bit scan intrinsic, and size_t is 32 bits. Debug
+  # because that is where slick-shm's 32-bit size split fails.
+  windows-x86:
+    name: windows x86 (${{ matrix.build_type }})
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Configure CMake
+      run: cmake -B build -A Win32
+
+    - name: Build
+      run: cmake --build build --config ${{ matrix.build_type }} -j 4
+
+    - name: Run tests
+      working-directory: build
+      run: ctest -C ${{ matrix.build_type }} --output-on-failure
+
   # Clang on x86-64 Linux is not covered by the matrix above, which gets g++,
   # AppleClang and MSVC. It is also the configuration most likely to disagree
   # about the x86 intrinsic headers.

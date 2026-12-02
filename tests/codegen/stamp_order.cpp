@@ -35,7 +35,8 @@ extern "C" uint64_t slick_probe_stores(int* p) {
 // div, rdtscp. T picks the overload (const T is the read-only one) and the
 // register class. A macro, and two dependent divisions, because MSVC leaves
 // the work in place when it arrives through an inlined lambda or is a single
-// division, and the probe would then pass without the fix.
+// division, and the probe would then pass without the fix. uintptr_t because a
+// 64-bit division on x86 is a library call, not a div.
 #define SLICK_PROBE_RESULT(name, T, U, expr)                                   \
     extern "C" uint64_t name(U x, U y, bool use, std::remove_const_t<T>* out) { \
         const uint64_t t0 = detail::rdtsc_begin();                             \
@@ -52,10 +53,10 @@ struct quot_rem {
     uint64_t q, r;
 };
 
-SLICK_PROBE_RESULT(slick_probe_gpr, uint64_t, uint64_t, x / y / (y + 3))
-SLICK_PROBE_RESULT(slick_probe_gpr_const, const uint64_t, uint64_t, x / y / (y + 3))
+SLICK_PROBE_RESULT(slick_probe_gpr, uintptr_t, uintptr_t, x / y / (y + 3))
+SLICK_PROBE_RESULT(slick_probe_gpr_const, const uintptr_t, uintptr_t, x / y / (y + 3))
 SLICK_PROBE_RESULT(slick_probe_xmm, double, double, x / y / (y + 3))
-SLICK_PROBE_RESULT(slick_probe_mem, const quot_rem, uint64_t, (quot_rem{x / y / (y + 3), x % y}))
+SLICK_PROBE_RESULT(slick_probe_mem, const quot_rem, uintptr_t, (quot_rem{x / y / (y + 3), x % y}))
 
 #else
 

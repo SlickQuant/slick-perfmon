@@ -18,9 +18,18 @@ namespace detail {
 
 /// floor(log2(v)) for v >= 1. Undefined at 0, which callers filter first.
 inline uint32_t floor_log2(uint64_t v) noexcept {
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
     unsigned long idx = 0;
     _BitScanReverse64(&idx, v);
+    return static_cast<uint32_t>(idx);
+#elif defined(_MSC_VER)
+    // No 64-bit scan on 32-bit targets. Not std::bit_width: MSVC's version
+    // checks the CPU for LZCNT on every call.
+    unsigned long idx = 0;
+    if (_BitScanReverse(&idx, static_cast<unsigned long>(v >> 32))) {
+        return static_cast<uint32_t>(idx) + 32u;
+    }
+    _BitScanReverse(&idx, static_cast<unsigned long>(v));
     return static_cast<uint32_t>(idx);
 #else
     return 63u - static_cast<uint32_t>(__builtin_clzll(v));

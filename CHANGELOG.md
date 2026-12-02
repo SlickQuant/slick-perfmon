@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.5.1 - 12-02-2026
+
+### Fixed
+
+- The collector did not compile on MSVC x86. `_BitScanReverse64` exists only on x64 and
+  ARM64, so 32-bit targets now scan the two 32-bit halves.
+
+### Added
+
+- `slick-perfmon-package-enabled` compiles the collector from an installed, enabled
+  package. The old package test installs with instrumentation off, reducing the
+  collector to a stub, so the x86 break slipped through.
+- Windows x86 CI job.
+
 ## v0.5.0 - 11-27-2026
 
 ### Added

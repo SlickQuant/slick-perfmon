@@ -49,6 +49,16 @@ void expect_within_error(double got, double expected) {
 
 }  // namespace
 
+// Regression: the 64-bit scan does not exist on MSVC x86, which scans the two
+// halves instead. Both ends of every power of two, so 2^32 is crossed.
+TEST(Histogram, FloorLog2CoversEveryBit) {
+    for (uint32_t bit = 0; bit < 64; ++bit) {
+        const uint64_t lo = uint64_t{1} << bit;
+        EXPECT_EQ(detail::floor_log2(lo), bit);
+        EXPECT_EQ(detail::floor_log2(lo | (lo - 1)), bit);
+    }
+}
+
 TEST(Histogram, CountsSmallValuesExactly) {
     // Below 2^precision every value gets its own bucket, so these are not
     // approximations at all.

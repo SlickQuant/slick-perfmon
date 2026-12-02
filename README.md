@@ -76,8 +76,9 @@ its distribution in the same files. See [Record a value](#record-a-value).
 - An invariant TSC for trustworthy numbers. The library probes for one and shouts in the
   summary if it is missing.
 - [slick-queue](https://github.com/SlickQuant/slick-queue) 2.3.0 and
-  [slick-shm](https://github.com/SlickQuant/slick-shm) 0.1.6 — found with
-  `find_package`, or fetched by the build if they are not installed
+  [slick-shm](https://github.com/SlickQuant/slick-shm) 0.1.7 — found with
+  `find_package`, or fetched by the build if they are not installed. Both are fetched if the
+  installed slick-shm is older
 
 ## Installation
 

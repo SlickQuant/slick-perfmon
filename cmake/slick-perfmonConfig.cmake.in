@@ -15,8 +15,8 @@ find_dependency(Threads)
 # A disabled package contains no ring and no control block, so it must not make
 # its consumers go and install the two libraries that back them.
 if(slick-perfmon_ENABLED)
+    find_dependency(slick-shm @SLICK_SHM_MIN_VERSION@ CONFIG)
     find_dependency(slick-queue @SLICK_QUEUE_MIN_VERSION@ CONFIG)
-    find_dependency(slick-shm CONFIG)
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/slick-perfmonTargets.cmake")

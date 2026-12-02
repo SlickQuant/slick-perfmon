@@ -6,6 +6,10 @@
 
 - The collector did not compile on MSVC x86. `_BitScanReverse64` exists only on x64 and
   ARM64, so 32-bit targets now scan the two 32-bit halves.
+- Shared memory could not be created in 32-bit MSVC Debug builds. slick-queue fetched
+  slick-shm 0.1.6 ahead of the required 0.1.7, and an installed older copy was accepted
+  too. The build and the installed package now require 0.1.7. With an older one installed,
+  the build fetches slick-shm and slick-queue.
 
 ### Added
 

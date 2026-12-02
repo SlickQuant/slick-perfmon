@@ -33,7 +33,28 @@ if(SLICK_PERFMON_ENABLED)
     set(SLICK_QUEUE_MIN_VERSION 2.3.0)
     set(SLICK_SHM_MIN_VERSION 0.1.7)
 
-    find_package(slick-queue ${SLICK_QUEUE_MIN_VERSION} CONFIG QUIET)
+    # Used directly for the control block, and resolved before slick-queue: that
+    # fetches an older tag, and FetchContent keeps whichever declaration is first.
+    find_package(slick-shm ${SLICK_SHM_MIN_VERSION} CONFIG QUIET)
+    if (NOT slick-shm_FOUND)
+        message(STATUS "Fetching slick-shm...")
+        include(FetchContent)
+        set(SLICK_SHM_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+        set(SLICK_SHM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+        FetchContent_Declare(
+            slick-shm
+            GIT_REPOSITORY https://github.com/SlickQuant/slick-shm.git
+            GIT_TAG v${SLICK_SHM_MIN_VERSION} # See https://github.com/SlickQuant/slick-shm/releases for latest version
+        )
+        FetchContent_MakeAvailable(slick-shm)
+        # slick-queue must not load an older installed copy on top of this one.
+        set(CMAKE_DISABLE_FIND_PACKAGE_slick-shm ON)
+    else()
+        message(STATUS "Found slick-shm ${slick-shm_VERSION}: ${slick-shm_DIR}")
+        # Only here: an installed slick-queue loads the installed slick-shm.
+        find_package(slick-queue ${SLICK_QUEUE_MIN_VERSION} CONFIG QUIET)
+    endif()
+
     if (NOT slick-queue_FOUND)
         message(STATUS "Fetching slick-queue...")
         include(FetchContent)
@@ -47,24 +68,7 @@ if(SLICK_PERFMON_ENABLED)
     else()
         message(STATUS "Found slick-queue ${slick-queue_VERSION}: ${slick-queue_DIR}")
     endif()
-
-    # slick-queue pulls this in transitively, but slick-perfmon uses it directly
-    # for the control block, so it is a first-class dependency here.
-    find_package(slick-shm CONFIG QUIET)
-    if (NOT slick-shm_FOUND)
-        message(STATUS "Fetching slick-shm...")
-        include(FetchContent)
-        set(SLICK_SHM_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-        set(SLICK_SHM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-        FetchContent_Declare(
-            slick-shm
-            GIT_REPOSITORY https://github.com/SlickQuant/slick-shm.git
-            GIT_TAG v${SLICK_SHM_MIN_VERSION} # See https://github.com/SlickQuant/slick-shm/releases for latest version
-        )
-        FetchContent_MakeAvailable(slick-shm)
-    else()
-        message(STATUS "Found slick-shm ${slick-shm_VERSION}: ${slick-shm_DIR}")
-    endif()
+    unset(CMAKE_DISABLE_FIND_PACKAGE_slick-shm)
 else()
     message(STATUS
         "slick-perfmon: instrumentation disabled - skipping slick-queue and slick-shm")

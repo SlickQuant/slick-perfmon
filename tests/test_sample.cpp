@@ -177,9 +177,9 @@ TEST(Sample, ConcurrentStoreAndLoadIsDefined) {
 
 TEST(Sample, StampingIntoAnOverwritingRingDoesNotRaceUndefined) {
     // The same overlap at the level the library actually runs it: a ring far too
-    // small for the traffic, so the producer laps the reader continuously. The
-    // reader drains the way Collector::drain_once() does - snapshot first, use
-    // the copy - and every sample it gets back has to be a plausible one.
+    // small for the traffic, so the producer can lap the reader. The reader
+    // drains the way Collector::drain_once() does - snapshot first, use the
+    // copy - and every sample it gets back has to be a plausible one.
     //
     // Same handshake as above, and for the same reason: a producer that retires
     // before the reader starts would leave a full ring to drain in peace, which
@@ -193,6 +193,7 @@ TEST(Sample, StampingIntoAnOverwritingRingDoesNotRaceUndefined) {
     sample_queue ring(kCapacity);
 
     std::atomic<bool>     reader_running{false};
+    std::atomic<bool>     lapped{false};
     std::atomic<bool>     stop{false};
     std::atomic<uint64_t> drained{0};
     std::atomic<uint64_t> stamped{0};
@@ -202,6 +203,9 @@ TEST(Sample, StampingIntoAnOverwritingRingDoesNotRaceUndefined) {
         uint64_t i = 0;
         while (++i < kStampCap) {
             detail::stamp_into<true>(ring, 5u, make_event(kBeginStep, 9u));
+            if (i == 2 * kCapacity) {
+                lapped.store(true, std::memory_order_release);
+            }
             if (i >= kMinStamps && drained.load(std::memory_order_relaxed) >= kMinDrained) {
                 break;
             }
@@ -215,6 +219,9 @@ TEST(Sample, StampingIntoAnOverwritingRingDoesNotRaceUndefined) {
     uint64_t seen   = 0;
     uint64_t bad    = 0;
     reader_running.store(true, std::memory_order_release);
+    // A reader can outrun fenced stamping for the whole run and lose nothing, so
+    // it starts a lap behind instead of counting on scheduling to put it there.
+    wait_for(lapped);
     while (!stop.load(std::memory_order_acquire)) {
         auto [ptr, n] = ring.read(cursor);
         if (ptr == nullptr || n == 0) {
@@ -238,7 +245,7 @@ TEST(Sample, StampingIntoAnOverwritingRingDoesNotRaceUndefined) {
     EXPECT_GE(seen, kMinDrained);
     EXPECT_LT(stamped.load(std::memory_order_relaxed), kStampCap)
         << "the producer hit its cap, so the reader never got going";
-    EXPECT_GT(ring.loss_count(), 0u) << "a 16-slot ring cannot have kept up";
+    EXPECT_GT(ring.loss_count(), 0u) << "the reader started a lap behind";
 #else
     GTEST_SKIP() << "no ring to overwrite when instrumentation is compiled out";
 #endif

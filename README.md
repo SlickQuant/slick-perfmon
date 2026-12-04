@@ -75,10 +75,10 @@ its distribution in the same files. See [Record a value](#record-a-value).
   is correct but roughly an order of magnitude more expensive, and the compiler says so.
 - An invariant TSC for trustworthy numbers. The library probes for one and shouts in the
   summary if it is missing.
-- [slick-queue](https://github.com/SlickQuant/slick-queue) 2.3.0 and
+- [slick-queue](https://github.com/SlickQuant/slick-queue) 2.5.0 and
   [slick-shm](https://github.com/SlickQuant/slick-shm) 0.1.7 — found with
   `find_package`, or fetched by the build if they are not installed. Both are fetched if the
-  installed slick-shm is older
+  installed slick-shm is older than 0.1.7.
 
 ## Installation
 
@@ -100,7 +100,7 @@ include(FetchContent)
 FetchContent_Declare(
     slick-perfmon
     GIT_REPOSITORY https://github.com/SlickQuant/slick-perfmon.git
-    GIT_TAG v0.5.1
+    GIT_TAG v0.5.2
 )
 FetchContent_MakeAvailable(slick-perfmon)
 target_link_libraries(main PRIVATE slick::perfmon)

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.2 - 12-03-2026
+
+### Changed
+
+- slick-queue 2.5.0 replaces 2.3.0 as the minimum, for the build and for the installed
+  package. The build fetches it when the installed copy is older.
+
 ## v0.5.1 - 12-02-2026
 
 ### Fixed

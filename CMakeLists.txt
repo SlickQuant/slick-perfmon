@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(slick-perfmon
-        VERSION 0.5.1
+        VERSION 0.5.2
         DESCRIPTION "A C++20 low-latency RDTSC performance measurement library"
         LANGUAGES CXX)
 
@@ -30,7 +30,7 @@ find_package(Threads REQUIRED)
 # two dependencies whose code it does not contain, contradicting the whole point
 # of the switch.
 if(SLICK_PERFMON_ENABLED)
-    set(SLICK_QUEUE_MIN_VERSION 2.3.0)
+    set(SLICK_QUEUE_MIN_VERSION 2.5.0)
     set(SLICK_SHM_MIN_VERSION 0.1.7)
 
     # Used directly for the control block, and resolved before slick-queue: that
